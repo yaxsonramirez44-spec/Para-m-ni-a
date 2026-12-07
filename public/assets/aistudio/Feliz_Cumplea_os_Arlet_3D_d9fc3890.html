@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para Arlet - Felices 17</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Librerías 3D, Animación y Audio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #ffd6e7;
+            font-family: 'Quicksand', sans-serif;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        .handwriting {
+            font-family: 'Dancing Script', cursive;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(244, 114, 182, 0.5);
+            box-shadow: 0 20px 50px rgba(225, 29, 72, 0.25);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .floating-ui {
+            animation: float 3s ease-in-out infinite;
+        }
+        .letter-line {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.8s ease-out;
+        }
+        .letter-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        @keyframes shimmerBorder {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .letter-ornate-wrapper {
+            background: linear-gradient(120deg, #fda4af, #fde047, #f43f5e, #fbbf24, #fda4af);
+            background-size: 300% 300%;
+            animation: shimmerBorder 6s ease infinite;
+            padding: 3px;
+            border-radius: 1.65rem;
+            box-shadow: 0 25px 60px rgba(225, 29, 72, 0.35), 0 0 35px rgba(251, 191, 36, 0.3);
+        }
+        .letter-paper {
+            background: radial-gradient(circle at top right, #fff1f2 0%, #ffffff 45%, #fffbeb 100%);
+            background-image: 
+                radial-gradient(circle at top right, rgba(255, 228, 230, 0.7) 0%, rgba(255, 255, 255, 0.95) 55%),
+                repeating-linear-gradient(transparent, transparent 31px, rgba(244, 63, 94, 0.08) 32px);
+            border-radius: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        @keyframes floatHeartUp {
+            0% { transform: translateY(0) scale(0.7) rotate(-10deg); opacity: 0; }
+            20% { opacity: 0.85; }
+            80% { opacity: 0.85; }
+            100% { transform: translateY(-260px) scale(1.25) rotate(15deg); opacity: 0; }
+        }
+        .letter-floating-heart {
+            position: absolute;
+            bottom: 10px;
+            pointer-events: none;
+            animation: floatHeartUp 3.6s ease-out forwards;
+            z-index: 20;
+        }
+        @keyframes waxPulse {
+            0%, 100% { transform: scale(1) rotate(-4deg); box-shadow: 0 6px 16px rgba(190, 18, 60, 0.35); }
+            50% { transform: scale(1.08) rotate(4deg); box-shadow: 0 8px 22px rgba(190, 18, 60, 0.55); }
+        }
+        .wax-seal {
+            animation: waxPulse 2.8s ease-in-out infinite;
+        }
+        @keyframes pulseHeart {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .heart-beat {
+            animation: pulseHeart 1.4s ease-in-out infinite;
+        }
+        @keyframes floatParticle {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(15deg); opacity: 1; }
+            100% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
+        }
+        .bg-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: floatParticle 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <!-- Pantalla de Inicio Renovada -->
+    <div id="start-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-rose-300 via-pink-200 to-amber-100 transition-opacity duration-700 p-6 text-center overflow-hidden">
+        <!-- Decoraciones flotantes de fondo -->
+        <span class="bg-particle text-3xl top-12 left-10" style="animation-delay: 0s;">💖</span>
+        <span class="bg-particle text-2xl top-24 right-12" style="animation-delay: 1s;">🌸</span>
+        <span class="bg-particle text-3xl bottom-24 left-12" style="animation-delay: 2s;">✨</span>
+        <span class="bg-particle text-2xl bottom-16 right-10" style="animation-delay: 1.5s;">🦋</span>
+
+        <div class="glass-panel rounded-3xl p-7 sm:p-8 max-w-sm w-full flex flex-col items-center relative z-10 border-2 border-white/80">
+            <div class="w-20 h-20 bg-gradient-to-tr from-rose-600 via-rose-500 to-pink-400 rounded-full flex items-center justify-center shadow-xl shadow-rose-300/60 mb-4 heart-beat">
+                <span class="text-4xl">🎁</span>
+            </div>
+            <h1 class="handwriting text-4xl text-rose-600 mb-3">Un Regalo Especial</h1>
+            <p class="text-rose-950/90 text-sm sm:text-base mb-6 font-semibold leading-relaxed">
+                "Este regalo lo hice con mucho amor, 6 días tomó hacerte este regalo porque tú te mereces lo mejor de todo mi vida. Te amo, espero te guste. Puedes darle clic a tu entorno."
+            </p>
+            <button id="btn-start" class="w-full py-4 px-6 bg-gradient-to-r from-rose-600 via-rose-500 to-pink-500 text-white font-bold rounded-2xl shadow-lg shadow-rose-400/50 active:scale-95 transition-all text-lg flex items-center justify-center gap-2">
+                <span>Descubrir Sorpresa</span>
+                <span>✨</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Indicador de Interacción -->
+    <div id="hud-hint" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-opacity duration-500 w-11/12 max-w-md text-center">
+        <div class="glass-panel px-5 py-3 rounded-full inline-block">
+            <p id="hint-text" class="text-rose-700 font-bold text-sm">Desliza para girar • Pellizca para acercar • Toca los globos</p>
+        </div>
+    </div>
+
+    <!-- Botón flotante para volver a abrir la carta cuando se cierre -->
+    <button id="btn-reopen-letter" class="fixed bottom-6 right-5 z-30 glass-panel px-4 py-3 rounded-full text-rose-600 font-bold text-sm shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-500 active:scale-90">
+        <span class="text-lg">💌</span>
+        <span>Leer Carta</span>
+    </button>
+
+    <!-- Carta Final de Cumpleaños -->
+    <div id="letter-modal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/55 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-700">
+        <div class="letter-ornate-wrapper max-w-md w-full transform scale-50 rotate-3 translate-y-16 transition-all duration-700 ease-out" id="letter-card">
+            <div class="letter-paper p-6 sm:p-8 max-h-[85vh] overflow-y-auto relative" id="letter-inner">
+                <!-- Esquinas decorativas doradas -->
+                <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-amber-400/80 rounded-tl-md pointer-events-none"></div>
+                <div class="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-amber-400/80 rounded-tr-md pointer-events-none"></div>
+                <div class="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-amber-400/80 rounded-bl-md pointer-events-none"></div>
+                <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-amber-400/80 rounded-br-md pointer-events-none"></div>
+
+                <div class="flex justify-between items-center border-b border-rose-200/80 pb-3 mb-4 relative z-10">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-rose-600">Para Mi Niña • 17 Añitos</span>
+                    </div>
+                    <button id="btn-close-letter" class="w-8 h-8 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 flex items-center justify-center font-bold shadow-sm active:scale-90 transition">✕</button>
+                </div>
+                
+                <div class="text-center mb-4 relative z-10">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-rose-600 to-rose-500 text-white text-xl mb-2 wax-seal border-2 border-amber-300">
+                        💌
+                    </div>
+                    <h2 class="handwriting text-4xl sm:text-5xl text-rose-600 drop-shadow-sm">¡Feliz Cumpleaños, Mi Amor!</h2>
+                </div>
+                
+                <div class="space-y-4 text-rose-950 text-base leading-relaxed font-semibold text-center relative z-10 px-1">
+                    <p id="line-1" class="letter-line bg-white/60 p-3 rounded-xl border border-rose-100 shadow-sm">
+                        "Feliz cumpleaños mi amor, eres todo lo que algún día soñé. Sé que es tu cumpleaños pero el mejor regalo que me dio la vida fuiste tú."
+                    </p>
+                    <p id="line-2" class="letter-line bg-white/60 p-3 rounded-xl border border-rose-100 shadow-sm">
+                        "Hoy cumples 17 añitos, pero sé que tú para mí siempre seguirás siendo la niña más bonita y tierna del mundo."
+                    </p>
+                    <p id="line-3" class="letter-line bg-white/60 p-3 rounded-xl border border-rose-100 shadow-sm">
+                        "Siempre serás mi niña pequeña y te cuidaré y te daré tanto amor como el que tú me has dado."
+                    </p>
+                </div>
+
+                <div id="line-4" class="letter-line mt-6 pt-4 border-t border-rose-200/80 text-center relative z-10">
+                    <p class="handwriting text-3xl text-rose-600">Te amo muchísimo, Arlet ❤️</p>
+                    <p class="text-[11px] uppercase tracking-widest text-amber-600 font-bold mt-1">✨ Siempre juntos a la distancia ✨</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, controls, raycaster, mouse;
+        let clock = new THREE.Clock();
+        let phase = 'waiting'; // waiting, carrying, dancing, idle, opened
+        let cubitos = [];
+        let balloons = [];
+        let butterflies = [];
+        let flowers = [];
+        let clouds = [];
+        let confettiParticles = [];
+        let musicNotes = [];
+
+        // Objetos de la caja y personaje corazón
+        let giftGroup, giftLid, bowLoops = [], bowKnot, ribbonEnds = [], innerGlow;
+        let heartChar, heartLeftArm, heartRightArm, heartLeftLeg, heartRightLeg, trumpetGroup;
+        let envelopeMesh, envelopeFlap, envelopePaper;
+        let isPlayingTrumpet = false;
+        let letterReadyToReopen = false;
+
+        // Audio
+        let synth, brassSynth, popMembrane, popNoise;
+
+        const bannerMessages = [
+            "¡Feliz Cumple\nArlet! 🎂",
+            "Te Amo\nMuchísimo ❤️",
+            "Felices 17\nMi Niña ✨",
+            "Juntos a la\nDistancia 🌍💕",
+            "Eres Mi\nTodo 🌸",
+            "Mi Princesa\nHermosa 👑"
+        ];
+
+        function initAudio() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.04, decay: 0.2, sustain: 0.3, release: 0.8 }
+                    }).toDestination();
+                    synth.volume.value = -12;
+
+                    brassSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sawtooth" },
+                        envelope: { attack: 0.08, decay: 0.15, sustain: 0.4, release: 0.5 }
+                    });
+                    const filter = new Tone.Filter(1400, "lowpass").toDestination();
+                    brassSynth.connect(filter);
+                    brassSynth.volume.value = -10;
+
+                    popMembrane = new Tone.MembraneSynth({
+                        pitchDecay: 0.03,
+                        octaves: 5,
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.05 }
+                    }).toDestination();
+                    popMembrane.volume.value = 2;
+
+                    popNoise = new Tone.NoiseSynth({
+                        noise: { type: "white" },
+                        envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.04 }
+                    });
+                    const popFilter = new Tone.Filter(2400, "bandpass").toDestination();
+                    popNoise.connect(popFilter);
+                    popNoise.volume.value = 0;
+                }
+            } catch (e) {
+                console.warn("Audio inicializado en modo silencioso:", e);
+            }
+        }
+
+        function playBirthdayMelody(useBrass = false) {
+            const instrument = (useBrass && brassSynth) ? brassSynth : synth;
+            if (!instrument || typeof Tone === 'undefined') return;
+            try {
+                const now = Tone.now();
+                const notes = [
+                    { note: "C4", time: 0, dur: 0.25 },
+                    { note: "C4", time: 0.3, dur: 0.25 },
+                    { note: "D4", time: 0.6, dur: 0.5 },
+                    { note: "C4", time: 1.2, dur: 0.5 },
+                    { note: "F4", time: 1.8, dur: 0.5 },
+                    { note: "E4", time: 2.4, dur: 0.9 },
+
+                    { note: "C4", time: 3.5, dur: 0.25 },
+                    { note: "C4", time: 3.8, dur: 0.25 },
+                    { note: "D4", time: 4.1, dur: 0.5 },
+                    { note: "C4", time: 4.7, dur: 0.5 },
+                    { note: "G4", time: 5.3, dur: 0.5 },
+                    { note: "F4", time: 5.9, dur: 0.9 }
+                ];
+                notes.forEach(n => {
+                    instrument.triggerAttackRelease(n.note, n.dur, now + n.time);
+                });
+            } catch (e) {}
+        }
+
+        function playBalloonExplosion() {
+            if (typeof Tone === 'undefined') return;
+            try {
+                const now = Tone.now();
+                if (popMembrane) popMembrane.triggerAttackRelease("C2", "16n", now);
+                if (popNoise) popNoise.triggerAttackRelease("16n", now);
+            } catch (e) {}
+        }
+
+        function createBannerTexture(text, bgColor, borderColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(12, 12, 488, 232, 36);
+            } else {
+                ctx.rect(12, 12, 488, 232);
+            }
+            ctx.fill();
+
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = borderColor;
+            ctx.stroke();
+
+            ctx.fillStyle = '#881337';
+            ctx.font = 'bold 52px Quicksand, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const lines = text.split('\n');
+            lines.forEach((line, idx) => {
+                const y = 128 + (idx - (lines.length - 1) / 2) * 64;
+                ctx.fillText(line, 256, y);
+            });
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            return texture;
+        }
+
+        function createSkyAndClouds() {
+            const skyCanvas = document.createElement('canvas');
+            skyCanvas.width = 64;
+            skyCanvas.height = 512;
+            const sCtx = skyCanvas.getContext('2d');
+            const grad = sCtx.createLinearGradient(0, 0, 0, 512);
+            grad.addColorStop(0, '#bae6fd');
+            grad.addColorStop(0.55, '#fce7f3');
+            grad.addColorStop(1, '#fef3c7');
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, 64, 512);
+
+            const skyTex = new THREE.CanvasTexture(skyCanvas);
+            const skyDome = new THREE.Mesh(
+                new THREE.SphereGeometry(75, 24, 24),
+                new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
+            );
+            scene.add(skyDome);
+
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+            for (let c = 0; c < 9; c++) {
+                const cloud = new THREE.Group();
+                for (let p = 0; p < 5; p++) {
+                    const puff = new THREE.Mesh(new THREE.SphereGeometry(1.1 + Math.random() * 0.8, 12, 12), cloudMat);
+                    puff.position.set((p - 2) * 1.1, Math.random() * 0.4, (Math.random() - 0.5) * 0.8);
+                    cloud.add(puff);
+                }
+                const angle = (c / 9) * Math.PI * 2;
+                const dist = 24 + Math.random() * 14;
+                cloud.position.set(Math.cos(angle) * dist, 14 + Math.random() * 5, Math.sin(angle) * dist);
+                cloud.userData = { angle, dist, speed: 0.015 + Math.random() * 0.02 };
+                scene.add(cloud);
+                clouds.push(cloud);
+            }
+        }
+
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0xfce7f3, 0.011);
+
+            camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+            camera.position.set(0, 10, 21);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 0.96;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.05;
+            controls.minDistance = 6;
+            controls.maxDistance = 32;
+            controls.target.set(0, 1.5, 0);
+
+            createSkyAndClouds();
+
+            const hemiLight = new THREE.HemisphereLight(0xfff1f2, 0x86efac, 0.72);
+            hemiLight.position.set(0, 25, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+            dirLight.position.set(14, 24, 14);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 2;
+            dirLight.shadow.camera.far = 55;
+            const d = 18;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            const groundGeo = new THREE.CircleGeometry(45, 64);
+            const groundMat = new THREE.MeshStandardMaterial({
+                color: 0x6ee7b7,
+                roughness: 0.85,
+                metalness: 0.02
+            });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            createFlowerField();
+            createLuxuryGiftBox();
+            createHeartMusician();
+            createCubitos();
+            createBalloons();
+            createDetailedButterflies();
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            renderer.domElement.addEventListener('pointerdown', onPointerDown, false);
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        // Campo de flores pequeñas muy detalladas con pétalos esculpidos, doble capa y hojas curvas
+        function createFlowerField() {
+            const flowerPalettes = [
+                { outer: 0xff4d6d, inner: 0xff8fa3, center: 0xfbbf24 },
+                { outer: 0xf59e0b, inner: 0xfde047, center: 0x92400e },
+                { outer: 0xa855f7, inner: 0xd8b4fe, center: 0xfef08a },
+                { outer: 0x0ea5e9, inner: 0x7dd3fc, center: 0xfde047 },
+                { outer: 0xf43f5e, inner: 0xfda4af, center: 0xfef08a },
+                { outer: 0xffffff, inner: 0xfce7f3, center: 0xf59e0b }
+            ];
+
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.65 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.55, side: THREE.DoubleSide });
+
+            // Geometría de pétalo esculpido en forma de gota
+            const petalShape = new THREE.Shape();
+            petalShape.moveTo(0, 0);
+            petalShape.bezierCurveTo(0.06, 0.05, 0.09, 0.16, 0, 0.24);
+            petalShape.bezierCurveTo(-0.09, 0.16, -0.06, 0.05, 0, 0);
+            const petalGeo = new THREE.ShapeGeometry(petalShape, 8);
+
+            // Geometría de hoja curva
+            const leafShape = new THREE.Shape();
+            leafShape.moveTo(0, 0);
+            leafShape.quadraticCurveTo(0.12, 0.08, 0.24, 0);
+            leafShape.quadraticCurveTo(0.12, -0.08, 0, 0);
+            const leafGeo = new THREE.ShapeGeometry(leafShape, 6);
+
+            for (let i = 0; i < 210; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 3.5 + Math.random() * 25;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+
+                const flowerGroup = new THREE.Group();
+                flowerGroup.position.set(x, 0, z);
+
+                const height = 0.5 + Math.random() * 0.5;
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.035, height, 6), stemMat);
+                stem.position.y = height / 2;
+                flowerGroup.add(stem);
+
+                // Par de hojas alternadas en el tallo
+                [-1, 1].forEach((side, idx) => {
+                    const leaf = new THREE.Mesh(leafGeo, leafMat);
+                    leaf.position.set(0, height * (0.32 + idx * 0.22), 0);
+                    leaf.rotation.set(0.3, side === 1 ? 0 : Math.PI, 0.35);
+                    flowerGroup.add(leaf);
+                });
+
+                // Cáliz verde debajo de la flor
+                const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.1, 8), stemMat);
+                calyx.rotation.x = Math.PI;
+                calyx.position.y = height - 0.03;
+                flowerGroup.add(calyx);
+
+                const head = new THREE.Group();
+                head.position.y = height;
+                head.rotation.x = 0.28;
+
+                const pal = flowerPalettes[Math.floor(Math.random() * flowerPalettes.length)];
+                const outerMat = new THREE.MeshStandardMaterial({ color: pal.outer, roughness: 0.35, side: THREE.DoubleSide });
+                const innerMat = new THREE.MeshStandardMaterial({ color: pal.inner, roughness: 0.35, side: THREE.DoubleSide });
+                const centerMat = new THREE.MeshStandardMaterial({ color: pal.center, roughness: 0.4 });
+
+                // Capa exterior de 7 pétalos ligeramente levantados en copa
+                for (let p = 0; p < 7; p++) {
+                    const pAngle = (p / 7) * Math.PI * 2;
+                    const petalPivot = new THREE.Group();
+                    petalPivot.rotation.y = pAngle;
+
+                    const petal = new THREE.Mesh(petalGeo, outerMat);
+                    petal.rotation.x = -Math.PI / 2 + 0.28; // Levantado hacia arriba
+                    petalPivot.add(petal);
+                    head.add(petalPivot);
+                }
+
+                // Capa interior de 5 pétalos más pequeños
+                for (let p = 0; p < 5; p++) {
+                    const pAngle = (p / 5) * Math.PI * 2 + 0.3;
+                    const petalPivot = new THREE.Group();
+                    petalPivot.rotation.y = pAngle;
+
+                    const petal = new THREE.Mesh(petalGeo, innerMat);
+                    petal.scale.set(0.7, 0.7, 0.7);
+                    petal.rotation.x = -Math.PI / 2 + 0.48;
+                    petalPivot.add(petal);
+                    head.add(petalPivot);
+                }
+
+                // Pistilo central con textura y pequeños estambres
+                const center = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), centerMat);
+                center.scale.set(1, 0.65, 1);
+                center.position.y = 0.035;
+                head.add(center);
+
+                for (let s = 0; s < 5; s++) {
+                    const sAngle = (s / 5) * Math.PI * 2;
+                    const stamen = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                    stamen.position.set(Math.cos(sAngle) * 0.065, 0.055, Math.sin(sAngle) * 0.065);
+                    head.add(stamen);
+                }
+
+                flowerGroup.add(head);
+                flowerGroup.userData = {
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 1.6 + Math.random() * 1.4
+                };
+
+                scene.add(flowerGroup);
+                flowers.push(flowerGroup);
+            }
+        }
+
+        // Caja de regalo hueca con profundidad interior real, paredes gruesas y lazo satinado
+        function createLuxuryGiftBox() {
+            giftGroup = new THREE.Group();
+            giftGroup.position.set(-14, 1.5, 0);
+
+            const boxMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35, metalness: 0.08 });
+            const innerBoxMat = new THREE.MeshStandardMaterial({ color: 0x4c0519, roughness: 0.85, side: THREE.DoubleSide });
+            const innerFloorMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.4, emissive: 0xf59e0b, emissiveIntensity: 0.25 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.65 });
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.25, metalness: 0.35 });
+
+            const size = 2.8;
+            const height = 2.3;
+            const wallThick = 0.16;
+
+            // Fondo de la caja (exterior + interior brillante)
+            const bottomPlate = new THREE.Mesh(new THREE.BoxGeometry(size, 0.16, size), boxMat);
+            bottomPlate.position.y = 0.08;
+            bottomPlate.castShadow = true;
+            bottomPlate.receiveShadow = true;
+            bottomPlate.name = "giftBox";
+            giftGroup.add(bottomPlate);
+
+            const innerFloor = new THREE.Mesh(new THREE.PlaneGeometry(size - wallThick * 2, size - wallThick * 2), innerFloorMat);
+            innerFloor.rotation.x = -Math.PI / 2;
+            innerFloor.position.y = 0.17;
+            giftGroup.add(innerFloor);
+
+            // 4 Paredes con grosor real para que la caja tenga profundidad hueca por dentro
+            const wallConfigs = [
+                { w: size, h: height, d: wallThick, x: 0, z: size / 2 - wallThick / 2 },   // Frente
+                { w: size, h: height, d: wallThick, x: 0, z: -size / 2 + wallThick / 2 },  // Atrás
+                { w: wallThick, h: height, d: size - wallThick * 2, x: -size / 2 + wallThick / 2, z: 0 }, // Izquierda
+                { w: wallThick, h: height, d: size - wallThick * 2, x: size / 2 - wallThick / 2, z: 0 }   // Derecha
+            ];
+
+            wallConfigs.forEach(cfg => {
+                const wall = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), boxMat);
+                wall.position.set(cfg.x, height / 2, cfg.z);
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                wall.name = "giftBox";
+                giftGroup.add(wall);
+            });
+
+            // Revestimiento interior oscuro para resaltar la profundidad de la caja abierta
+            const innerCavity = new THREE.Mesh(
+                new THREE.BoxGeometry(size - wallThick * 2.02, height - 0.18, size - wallThick * 2.02),
+                innerBoxMat
+            );
+            innerCavity.position.y = height / 2 + 0.06;
+            giftGroup.add(innerCavity);
+
+            // Borde dorado superior de las paredes (marco del hueco)
+            const topRim = new THREE.Mesh(new THREE.BoxGeometry(size + 0.04, 0.06, size + 0.04), trimMat);
+            topRim.position.y = height;
+            // Hueco en el borde superior
+            const rimParts = [
+                { w: size + 0.04, d: wallThick + 0.04, x: 0, z: size / 2 - wallThick / 2 },
+                { w: size + 0.04, d: wallThick + 0.04, x: 0, z: -size / 2 + wallThick / 2 },
+                { w: wallThick + 0.04, d: size - wallThick * 2, x: -size / 2 + wallThick / 2, z: 0 },
+                { w: wallThick + 0.04, d: size - wallThick * 2, x: size / 2 - wallThick / 2, z: 0 }
+            ];
+            rimParts.forEach(rp => {
+                const rMesh = new THREE.Mesh(new THREE.BoxGeometry(rp.w, 0.07, rp.d), trimMat);
+                rMesh.position.set(rp.x, height, rp.z);
+                giftGroup.add(rMesh);
+            });
+
+            // Moldura dorada inferior
+            const bottomTrim = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.16, 2.92), trimMat);
+            bottomTrim.position.y = 0.08;
+            bottomTrim.name = "giftBox";
+            giftGroup.add(bottomTrim);
+
+            // Cintas verticales cruzadas por el exterior
+            const rib1 = new THREE.Mesh(new THREE.BoxGeometry(2.86, 2.32, 0.48), ribbonMat);
+            rib1.position.y = 1.15;
+            rib1.name = "giftBox";
+            giftGroup.add(rib1);
+
+            const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 2.32, 2.86), ribbonMat);
+            rib2.position.y = 1.15;
+            rib2.name = "giftBox";
+            giftGroup.add(rib2);
+
+            // Tapa detallada hueca por debajo
+            giftLid = new THREE.Group();
+            giftLid.position.set(0, 2.3, 0);
+
+            const lidTop = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.14, 3.05), boxMat);
+            lidTop.position.y = 0.48;
+            lidTop.castShadow = true;
+            lidTop.name = "giftBox";
+            giftLid.add(lidTop);
+
+            // Faldones de la tapa para que también tenga profundidad por dentro
+            const lidSkirts = [
+                { w: 3.05, d: 0.14, x: 0, z: 1.455 },
+                { w: 3.05, d: 0.14, x: 0, z: -1.455 },
+                { w: 0.14, d: 2.77, x: -1.455, z: 0 },
+                { w: 0.14, d: 2.77, x: 1.455, z: 0 }
+            ];
+            lidSkirts.forEach(ls => {
+                const sMesh = new THREE.Mesh(new THREE.BoxGeometry(ls.w, 0.45, ls.d), boxMat);
+                sMesh.position.set(ls.x, 0.225, ls.z);
+                sMesh.name = "giftBox";
+                giftLid.add(sMesh);
+            });
+
+            const lidGoldEdge = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.1, 3.12), trimMat);
+            lidGoldEdge.position.y = 0.05;
+            lidGoldEdge.name = "giftBox";
+            giftLid.add(lidGoldEdge);
+
+            const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.57, 0.5), ribbonMat);
+            lidRib1.position.y = 0.275;
+            lidRib1.name = "giftBox";
+            giftLid.add(lidRib1);
+
+            const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.57, 3.1), ribbonMat);
+            lidRib2.position.y = 0.275;
+            lidRib2.name = "giftBox";
+            giftLid.add(lidRib2);
+
+            // Moño de 4 pétalos/bucles satinados
+            bowLoops = [];
+            for (let b = 0; b < 4; b++) {
+                const angle = (b / 4) * Math.PI * 2 + Math.PI / 4;
+                const loop = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.14, 14, 28), ribbonMat);
+                loop.position.set(Math.cos(angle) * 0.42, 0.72, Math.sin(angle) * 0.42);
+                loop.rotation.y = -angle;
+                loop.rotation.x = 0.45;
+                loop.castShadow = true;
+                loop.name = "giftBox";
+                loop.userData = { angle };
+                giftLid.add(loop);
+                bowLoops.push(loop);
+            }
+
+            // Colas decorativas del lazo
+            ribbonEnds = [];
+            [-1, 1].forEach(dir => {
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.85), ribbonMat);
+                tail.position.set(dir * 0.35, 0.58, 0.55);
+                tail.rotation.set(0.35, dir * 0.4, 0);
+                tail.name = "giftBox";
+                giftLid.add(tail);
+                ribbonEnds.push(tail);
+            });
+
+            bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), trimMat);
+            bowKnot.scale.set(1.1, 0.85, 1.1);
+            bowKnot.position.set(0, 0.65, 0);
+            bowKnot.name = "giftBox";
+            giftLid.add(bowKnot);
+
+            giftGroup.add(giftLid);
+
+            innerGlow = new THREE.PointLight(0xfde047, 0, 10);
+            innerGlow.position.set(0, 1.6, 0);
+            giftGroup.add(innerGlow);
+
+            scene.add(giftGroup);
+        }
+
+        // Personaje Corazón Músico con geometría completamente plana (flatShading, sin bisel redondeado)
+        function createHeartMusician() {
+            heartChar = new THREE.Group();
+            // Empieza dentro del fondo de la caja
+            heartChar.position.set(0, 0.6, 0);
+            heartChar.scale.set(0.01, 0.01, 0.01);
+
+            // Cuerpo en forma de corazón 3D plano y faceteado (sin bordes redondeados)
+            const heartShape = new THREE.Shape();
+            const x = 0, y = 0;
+            heartShape.moveTo(x + 0.25, y + 0.25);
+            heartShape.bezierCurveTo(x + 0.25, y + 0.25, x + 0.20, y, x, y);
+            heartShape.bezierCurveTo(x - 0.30, y, x - 0.30, y + 0.35, x - 0.30, y + 0.35);
+            heartShape.bezierCurveTo(x - 0.30, y + 0.55, x - 0.10, y + 0.77, x + 0.25, y + 0.95);
+            heartShape.bezierCurveTo(x + 0.60, y + 0.77, x + 0.80, y + 0.55, x + 0.80, y + 0.35);
+            heartShape.bezierCurveTo(x + 0.80, y + 0.35, x + 0.80, y, x + 0.50, y);
+            heartShape.bezierCurveTo(x + 0.35, y, x + 0.25, y + 0.25, x + 0.25, y + 0.25);
+
+            const extrudeSettings = { depth: 0.42, bevelEnabled: false, curveSegments: 8 };
+            const heartGeo = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+            heartGeo.center();
+            const heartMat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                roughness: 0.75,
+                metalness: 0.0,
+                flatShading: true
+            });
+            const bodyMesh = new THREE.Mesh(heartGeo, heartMat);
+            bodyMesh.rotation.z = Math.PI;
+            bodyMesh.scale.set(1.4, 1.4, 1.15);
+            bodyMesh.position.y = 0.75;
+            bodyMesh.castShadow = true;
+            heartChar.add(bodyMesh);
+
+            // Ojos planos geométricos, brillo, mejillas y boquita sobre la cara frontal plana (z = 0.245)
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
+
+            [-0.22, 0.22].forEach(ex => {
+                const eyeWhite = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.02), whiteMat);
+                eyeWhite.position.set(ex, 0.88, 0.25);
+                heartChar.add(eyeWhite);
+
+                const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.025), eyeMat);
+                pupil.position.set(ex, 0.88, 0.255);
+                heartChar.add(pupil);
+
+                const glint = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.03), whiteMat);
+                glint.position.set(ex + 0.035, 0.915, 0.26);
+                heartChar.add(glint);
+
+                const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.02), cheekMat);
+                cheek.position.set(ex * 1.45, 0.72, 0.25);
+                heartChar.add(cheek);
+            });
+
+            // Boquita cuadrada plana para tocar la trompeta
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.025), eyeMat);
+            mouth.position.set(0, 0.66, 0.255);
+            heartChar.add(mouth);
+
+            // Piernitas y zapatitos angulares con sombreado plano
+            const limbMat = new THREE.MeshStandardMaterial({ color: 0xffe4e6, roughness: 0.7, flatShading: true });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6, flatShading: true });
+
+            heartLeftLeg = new THREE.Group();
+            heartLeftLeg.position.set(-0.24, 0.25, 0);
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.35, 0.13), limbMat);
+            legL.position.y = -0.15;
+            const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.28), shoeMat);
+            shoeL.position.set(0, -0.32, 0.05);
+            heartLeftLeg.add(legL, shoeL);
+            heartChar.add(heartLeftLeg);
+
+            heartRightLeg = new THREE.Group();
+            heartRightLeg.position.set(0.24, 0.25, 0);
+            const legR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.35, 0.13), limbMat);
+            legR.position.y = -0.15;
+            const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.28), shoeMat);
+            shoeR.position.set(0, -0.32, 0.05);
+            heartRightLeg.add(legR, shoeR);
+            heartChar.add(heartRightLeg);
+
+            // Bracitos con guantes planos
+            const gloveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, flatShading: true });
+
+            heartLeftArm = new THREE.Group();
+            heartLeftArm.position.set(-0.58, 0.75, 0.08);
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.12), limbMat);
+            armL.position.set(-0.15, 0, 0.15);
+            armL.rotation.set(Math.PI / 3, 0, -0.5);
+            const gloveL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), gloveMat);
+            gloveL.position.set(-0.28, 0.1, 0.32);
+            heartLeftArm.add(armL, gloveL);
+            heartChar.add(heartLeftArm);
+
+            heartRightArm = new THREE.Group();
+            heartRightArm.position.set(0.58, 0.75, 0.08);
+            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.12), limbMat);
+            armR.position.set(0.15, 0, 0.15);
+            armR.rotation.set(Math.PI / 3, 0, 0.5);
+            const gloveR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), gloveMat);
+            gloveR.position.set(0.28, 0.1, 0.32);
+            heartRightArm.add(armR, gloveR);
+            heartChar.add(heartRightArm);
+
+            // Trompeta dorada facetada
+            trumpetGroup = new THREE.Group();
+            trumpetGroup.position.set(0, 0.66, 0.28);
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.6, flatShading: true });
+
+            const mouthpiece = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.025, 0.12, 6), goldMat);
+            mouthpiece.rotation.x = Math.PI / 2;
+            mouthpiece.position.z = 0.05;
+            trumpetGroup.add(mouthpiece);
+
+            const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.65, 6), goldMat);
+            mainTube.rotation.x = Math.PI / 2;
+            mainTube.position.z = 0.4;
+            trumpetGroup.add(mainTube);
+
+            const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.045, 0.25, 8, 1, true), goldMat);
+            bell.material.side = THREE.DoubleSide;
+            bell.rotation.x = Math.PI / 2;
+            bell.position.z = 0.82;
+            trumpetGroup.add(bell);
+
+            for (let v = 0; v < 3; v++) {
+                const valve = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), goldMat);
+                valve.position.set(0, 0.08, 0.32 + v * 0.08);
+                trumpetGroup.add(valve);
+            }
+
+            heartChar.add(trumpetGroup);
+
+            // Sobre de carta 3D articulado (con solapa que se abre y papel interior)
+            envelopeMesh = new THREE.Group();
+            envelopeMesh.position.set(0, 0.72, 0.55);
+            envelopeMesh.scale.set(0.01, 0.01, 0.01);
+
+            const envMat = new THREE.MeshStandardMaterial({ color: 0xfff1f2, roughness: 0.35 });
+            const envTrimMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 });
+
+            const envBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.03), envMat);
+            envBody.name = "envelope";
+            envelopeMesh.add(envBody);
+
+            // Papel interior que se desliza hacia arriba al abrir el sobre
+            envelopePaper = new THREE.Mesh(
+                new THREE.BoxGeometry(0.68, 0.44, 0.015),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+            );
+            envelopePaper.position.set(0, 0.02, 0.012);
+            envelopePaper.name = "envelope";
+            envelopeMesh.add(envelopePaper);
+
+            // Solapa triangular articulada en la parte superior del sobre
+            envelopeFlap = new THREE.Group();
+            envelopeFlap.position.set(0, 0.24, 0.02);
+
+            const flapShape = new THREE.Shape();
+            flapShape.moveTo(-0.375, 0);
+            flapShape.lineTo(0.375, 0);
+            flapShape.lineTo(0, -0.24);
+            flapShape.closePath();
+            const flapGeo = new THREE.ShapeGeometry(flapShape);
+            const flapMesh = new THREE.Mesh(flapGeo, envTrimMat);
+            flapMesh.material.side = THREE.DoubleSide;
+            flapMesh.name = "envelope";
+            envelopeFlap.add(flapMesh);
+
+            const envSeal = new THREE.Mesh(
+                new THREE.SphereGeometry(0.065, 12, 12),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.5, roughness: 0.2 })
+            );
+            envSeal.scale.set(1, 1, 0.4);
+            envSeal.position.set(0, -0.21, 0.01);
+            envSeal.name = "envelope";
+            envelopeFlap.add(envSeal);
+
+            envelopeMesh.add(envelopeFlap);
+            scene.add(envelopeMesh); // En escena global para poder acercarlo suavemente a la cámara
+
+            giftGroup.add(heartChar);
+        }
+
+        // Notas musicales que salen de la trompeta
+        function spawnMusicNote(origin) {
+            const noteColors = [0xfde047, 0xf472b6, 0x38bdf8, 0xc084fc];
+            const mat = new THREE.MeshBasicMaterial({ color: noteColors[Math.floor(Math.random() * noteColors.length)] });
+            const noteGroup = new THREE.Group();
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), mat);
+            head.scale.set(1.2, 0.9, 0.8);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 6), mat);
+            stem.position.set(0.08, 0.15, 0);
+            const flag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.02), mat);
+            flag.position.set(0.14, 0.28, 0);
+            flag.rotation.z = -0.3;
+
+            noteGroup.add(head, stem, flag);
+            noteGroup.position.copy(origin);
+            noteGroup.userData = {
+                vel: new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.05,
+                    0.04 + Math.random() * 0.03,
+                    0.03 + Math.random() * 0.03
+                ),
+                life: 1.0
+            };
+
+            scene.add(noteGroup);
+            musicNotes.push(noteGroup);
+        }
+
+        // 6 Cubitos adorables con texturas y formas completamente planas (sin partes redondeadas)
+        function createCubitos() {
+            const bodyColors = [0xffccd5, 0xfde68a, 0xbfdbfe, 0xddd6fe, 0xbef264, 0xfed7aa];
+            const hatColors = [0xf43f5e, 0x8b5cf6, 0x0ea5e9, 0xf59e0b, 0xec4899, 0x10b981];
+
+            for (let i = 0; i < 6; i++) {
+                const cubito = new THREE.Group();
+
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: bodyColors[i],
+                    roughness: 0.85,
+                    metalness: 0.0,
+                    flatShading: true
+                });
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), bodyMat);
+                body.position.y = 0.75;
+                body.castShadow = true;
+                body.name = "cubito_" + i;
+                cubito.add(body);
+
+                // Ojos cuadrados planos, brillo, mejillas y boca geométrica
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+                const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+
+                [-0.26, 0.26].forEach(xPos => {
+                    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.02), eyeMat);
+                    eye.position.set(xPos, 0.85, 0.555);
+                    cubito.add(eye);
+
+                    const shine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.025), shineMat);
+                    shine.position.set(xPos + 0.04, 0.89, 0.56);
+                    cubito.add(shine);
+
+                    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.02), cheekMat);
+                    cheek.position.set(xPos * 1.35, 0.68, 0.555);
+                    cubito.add(cheek);
+                });
+
+                const smile = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.02), eyeMat);
+                smile.position.set(0, 0.66, 0.555);
+                cubito.add(smile);
+
+                // Gorro de fiesta piramidal plano con pompón cúbico
+                const hatGroup = new THREE.Group();
+                hatGroup.position.set(0, 1.3, 0);
+                hatGroup.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.14;
+
+                const hatMat = new THREE.MeshStandardMaterial({
+                    color: hatColors[i],
+                    roughness: 0.8,
+                    metalness: 0.0,
+                    flatShading: true
+                });
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 4), hatMat);
+                cone.rotation.y = Math.PI / 4;
+                cone.position.y = 0.42;
+                cone.castShadow = true;
+                hatGroup.add(cone);
+
+                const pompom = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.2, 0.2, 0.2),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true })
+                );
+                pompom.position.y = 0.9;
+                hatGroup.add(pompom);
+                cubito.add(hatGroup);
+
+                // Brazos rectangulares planos
+                const armGeo = new THREE.BoxGeometry(0.18, 0.65, 0.18);
+                armGeo.translate(0, 0.25, 0);
+
+                const leftArm = new THREE.Mesh(armGeo, bodyMat);
+                leftArm.position.set(-0.64, 0.8, 0);
+                cubito.add(leftArm);
+
+                const rightArm = new THREE.Mesh(armGeo, bodyMat);
+                rightArm.position.set(0.64, 0.8, 0);
+                cubito.add(rightArm);
+
+                // Pies cúbicos planos
+                const footGeo = new THREE.BoxGeometry(0.28, 0.22, 0.34);
+                const leftFoot = new THREE.Mesh(footGeo, hatMat);
+                leftFoot.position.set(-0.28, 0.11, 0.08);
+                cubito.add(leftFoot);
+
+                const rightFoot = new THREE.Mesh(footGeo, hatMat);
+                rightFoot.position.set(0.28, 0.11, 0.08);
+                cubito.add(rightFoot);
+
+                // Letrero legibles por ambos lados (sin espejo)
+                const bannerGroup = new THREE.Group();
+                bannerGroup.position.set(0, 1.9, 0.15);
+                bannerGroup.scale.set(0.01, 0.01, 0.01);
+
+                const stickMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
+                const stickL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25), stickMat);
+                stickL.position.set(-0.68, -0.32, 0);
+                bannerGroup.add(stickL);
+
+                const stickR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25), stickMat);
+                stickR.position.set(0.68, -0.32, 0);
+                bannerGroup.add(stickR);
+
+                const tex = createBannerTexture(bannerMessages[i], '#fff1f2', '#fb7185');
+                const signMat = new THREE.MeshStandardMaterial({ map: tex });
+                // Caja delgada para que el texto se lea derecho desde adelante y atrás
+                const signFront = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.98), signMat);
+                signFront.position.set(0, 0.28, 0.02);
+                const signBack = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.98), signMat);
+                signBack.position.set(0, 0.28, -0.02);
+                signBack.rotation.y = Math.PI;
+                const signBoard = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.98, 1.0, 0.03),
+                    new THREE.MeshStandardMaterial({ color: 0xfb7185 })
+                );
+                signBoard.position.set(0, 0.28, 0);
+
+                bannerGroup.add(signBoard, signFront, signBack);
+                cubito.add(bannerGroup);
+
+                const side = i < 3 ? -1 : 1;
+                const rowOffset = ((i % 3) - 1) * 1.3;
+                cubito.position.set(-14 + rowOffset, 0, side * 1.65);
+                cubito.rotation.y = Math.PI / 2;
+
+                cubito.userData = {
+                    index: i,
+                    leftArm,
+                    rightArm,
+                    bannerGroup,
+                    jumpOffset: 0
+                };
+
+                scene.add(cubito);
+                cubitos.push(cubito);
+            }
+        }
+
+        // Globos flotantes interactivos
+        function createBalloons() {
+            const colors = [0xff4d6d, 0xffb703, 0x8338ec, 0x3a86ff, 0xff758f, 0x06d6a0];
+            for (let i = 0; i < 16; i++) {
+                const bGroup = new THREE.Group();
+                const color = colors[i % colors.length];
+                const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.2, metalness: 0.1 });
+
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), mat);
+                sphere.scale.set(1, 1.22, 1);
+                sphere.castShadow = true;
+                sphere.name = "balloon";
+                bGroup.add(sphere);
+
+                const knot = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.2, 12), mat);
+                knot.position.y = -0.92;
+                bGroup.add(knot);
+
+                const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(0, -0.95, 0),
+                    new THREE.Vector3(0, -2.8, 0)
+                ]);
+                const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+                bGroup.add(line);
+
+                const angle = (i / 16) * Math.PI * 2;
+                const rad = 6.8 + Math.random() * 8;
+                const baseY = 4.6 + Math.random() * 4.5;
+                bGroup.position.set(Math.cos(angle) * rad, baseY, Math.sin(angle) * rad);
+
+                bGroup.userData = {
+                    baseY: baseY,
+                    phase: Math.random() * Math.PI * 2,
+                    color: color,
+                    active: true
+                };
+
+                scene.add(bGroup);
+                balloons.push(bGroup);
+            }
+        }
+
+        // Mariposas detalladas con alas dobles, cuerpo y antenas
+        function createDetailedButterflies() {
+            const palettes = [
+                { main: 0xfde047, trim: 0xf59e0b },
+                { main: 0xf472b6, trim: 0xdb2777 },
+                { main: 0x38bdf8, trim: 0x0284c7 },
+                { main: 0xc084fc, trim: 0x7e22ce },
+                { main: 0xfb923c, trim: 0xea580c }
+            ];
+
+            for (let i = 0; i < 26; i++) {
+                const bf = new THREE.Group();
+                const pal = palettes[i % palettes.length];
+                const mainMat = new THREE.MeshStandardMaterial({ color: pal.main, side: THREE.DoubleSide, roughness: 0.35 });
+                const trimMat = new THREE.MeshStandardMaterial({ color: pal.trim, side: THREE.DoubleSide, roughness: 0.4 });
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+
+                // Cuerpo y cabeza
+                const thorax = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.28, 8), bodyMat);
+                thorax.rotation.x = Math.PI / 2;
+                bf.add(thorax);
+
+                // Antenas
+                [-1, 1].forEach(side => {
+                    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14, 4), bodyMat);
+                    ant.position.set(side * 0.03, 0.06, 0.16);
+                    ant.rotation.set(0.5, 0, -side * 0.3);
+                    bf.add(ant);
+                });
+
+                // Alas izquierdas y derechas (ala superior grande + ala inferior pequeña + detalle)
+                const createWingPair = (mirror) => {
+                    const wingPivot = new THREE.Group();
+                    
+                    const upperWing = new THREE.Mesh(new THREE.CircleGeometry(0.22, 14), mainMat);
+                    upperWing.scale.set(1.25, 0.85, 1);
+                    upperWing.rotation.x = Math.PI / 2;
+                    upperWing.position.set(0.22 * mirror, 0, 0.06);
+
+                    const spot = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), trimMat);
+                    spot.rotation.x = Math.PI / 2;
+                    spot.position.set(0.24 * mirror, 0.005, 0.06);
+
+                    const lowerWing = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), trimMat);
+                    lowerWing.scale.set(1.1, 0.9, 1);
+                    lowerWing.rotation.x = Math.PI / 2;
+                    lowerWing.position.set(0.15 * mirror, 0, -0.1);
+
+                    wingPivot.add(upperWing, spot, lowerWing);
+                    return wingPivot;
+                };
+
+                const leftWing = createWingPair(1);
+                const rightWing = createWingPair(-1);
+                bf.add(leftWing, rightWing);
+
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 2.2 + Math.random() * 14;
+                bf.position.set(Math.cos(angle) * rad, 1.5 + Math.random() * 4, Math.sin(angle) * rad);
+
+                bf.userData = {
+                    leftWing,
+                    rightWing,
+                    angle,
+                    radius: rad,
+                    speed: 0.32 + Math.random() * 0.45,
+                    yBase: bf.position.y,
+                    flapOffset: Math.random() * 10
+                };
+
+                scene.add(bf);
+                butterflies.push(bf);
+            }
+        }
+
+        function spawnConfetti(origin, count = 45, customColor = null) {
+            const colors = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0xa855f7, 0x34d399, 0xffffff];
+            const geo = new THREE.PlaneGeometry(0.18, 0.28);
+
+            for (let i = 0; i < count; i++) {
+                const color = customColor || colors[Math.floor(Math.random() * colors.length)];
+                const mat = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(origin);
+
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.7;
+                const speed = 0.08 + Math.random() * 0.18;
+
+                mesh.userData = {
+                    vel: new THREE.Vector3(
+                        Math.sin(phi) * Math.cos(theta) * speed,
+                        Math.cos(phi) * speed + 0.08,
+                        Math.sin(phi) * Math.sin(theta) * speed
+                    ),
+                    rotSpeed: new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.3,
+                        (Math.random() - 0.5) * 0.3,
+                        (Math.random() - 0.5) * 0.3
+                    ),
+                    life: 1.0
+                };
+
+                scene.add(mesh);
+                confettiParticles.push(mesh);
+            }
+        }
+
+        function startCinematicSequence() {
+            phase = 'carrying';
+            playBirthdayMelody(false);
+
+            new TWEEN.Tween(camera.position)
+                .to({ x: 0, y: 8.5, z: 16.5 }, 4500)
+                .easing(TWEEN.Easing.Cubic.InOut)
+                .start();
+
+            new TWEEN.Tween(giftGroup.position)
+                .to({ x: 0, y: 1.4, z: 0 }, 4200)
+                .easing(TWEEN.Easing.Quadratic.Out)
+                .onComplete(() => {
+                    new TWEEN.Tween(giftGroup.position)
+                        .to({ y: 0 }, 600)
+                        .easing(TWEEN.Easing.Bounce.Out)
+                        .onComplete(() => {
+                            startDanceAndBanners();
+                        })
+                        .start();
+                })
+                .start();
+
+            cubitos.forEach((c, i) => {
+                const side = i < 3 ? -1 : 1;
+                const rowOffset = ((i % 3) - 1) * 1.3;
+                new TWEEN.Tween(c.position)
+                    .to({ x: rowOffset, z: side * 1.65 }, 4200)
+                    .easing(TWEEN.Easing.Quadratic.Out)
+                    .start();
+            });
+        }
+
+        function startDanceAndBanners() {
+            phase = 'dancing';
+            spawnConfetti(new THREE.Vector3(0, 2.5, 0), 65);
+
+            const circleRadius = 4.8;
+            cubitos.forEach((c, i) => {
+                // Posicionamiento semicircular frontal para que todos los letreros se lean bien
+                const angleSpread = Math.PI * 1.35;
+                const startAngle = Math.PI / 2 - angleSpread / 2;
+                const targetAngle = startAngle + (i / (cubitos.length - 1)) * angleSpread;
+                
+                const tx = Math.cos(targetAngle) * circleRadius;
+                const tz = -Math.sin(targetAngle) * circleRadius + 1.2;
+
+                new TWEEN.Tween(c.position)
+                    .to({ x: tx, z: tz }, 1200)
+                    .easing(TWEEN.Easing.Back.Out)
+                    .onComplete(() => {
+                        // Miran ligeramente hacia la cámara para máxima legibilidad
+                        new TWEEN.Tween(c.rotation)
+                            .to({ y: -tx * 0.08 }, 500)
+                            .start();
+
+                        c.userData.leftArm.rotation.x = 0;
+                        c.userData.rightArm.rotation.x = 0;
+                        c.userData.leftArm.rotation.z = 2.6;
+                        c.userData.rightArm.rotation.z = -2.6;
+
+                        new TWEEN.Tween(c.userData.bannerGroup.scale)
+                            .to({ x: 1, y: 1, z: 1 }, 650)
+                            .easing(TWEEN.Easing.Elastic.Out)
+                            .start();
+                    })
+                    .start();
+            });
+
+            setTimeout(() => {
+                phase = 'idle';
+                const hud = document.getElementById('hud-hint');
+                const hintText = document.getElementById('hint-text');
+                hintText.innerText = "✨ Toca la caja de regalo, los globos o los cubitos ✨";
+                hud.style.opacity = '1';
+            }, 2200);
+        }
+
+        // Secuencia completa al tocar la caja: desata lazo -> sale corazón -> toca trompeta -> acerca sobre -> abre sobre y carta
+        function openGiftBox() {
+            if (phase === 'opened' || phase === 'carrying') return;
+            phase = 'opened';
+
+            document.getElementById('hud-hint').style.opacity = '0';
+
+            // Acercamiento cinemático hacia el centro de la caja
+            new TWEEN.Tween(camera.position)
+                .to({ x: 0, y: 6.2, z: 9.8 }, 1500)
+                .easing(TWEEN.Easing.Cubic.InOut)
+                .start();
+
+            new TWEEN.Tween(controls.target)
+                .to({ x: 0, y: 2.6, z: 0 }, 1500)
+                .start();
+
+            // 1. Se desatan los 4 bucles y colas del moño satinado
+            bowLoops.forEach(loop => {
+                const a = loop.userData.angle;
+                new TWEEN.Tween(loop.position)
+                    .to({ x: Math.cos(a) * 1.4, y: 0.25, z: Math.sin(a) * 1.4 }, 750)
+                    .easing(TWEEN.Easing.Back.Out)
+                    .start();
+                new TWEEN.Tween(loop.scale)
+                    .to({ x: 0.1, y: 0.1, z: 0.1 }, 750)
+                    .start();
+            });
+
+            ribbonEnds.forEach((tail, idx) => {
+                new TWEEN.Tween(tail.position)
+                    .to({ x: (idx === 0 ? -1.5 : 1.5), y: 0.1 }, 700)
+                    .start();
+            });
+
+            new TWEEN.Tween(bowKnot.scale)
+                .to({ x: 0.01, y: 0.01, z: 0.01 }, 500)
+                .start();
+
+            // 2. Se abre la tapa y emerge el personaje Corazón Músico desde el interior profundo
+            setTimeout(() => {
+                new TWEEN.Tween(giftLid.position)
+                    .to({ y: 4.8, z: -2.2 }, 1000)
+                    .easing(TWEEN.Easing.Cubic.Out)
+                    .start();
+
+                new TWEEN.Tween(giftLid.rotation)
+                    .to({ x: -0.8 }, 1000)
+                    .easing(TWEEN.Easing.Cubic.Out)
+                    .start();
+
+                new TWEEN.Tween(innerGlow)
+                    .to({ intensity: 3.2 }, 800)
+                    .start();
+
+                spawnConfetti(new THREE.Vector3(0, 2.2, 0), 120);
+
+                // El corazón sube desde el fondo de la caja y se posa encima
+                new TWEEN.Tween(heartChar.scale)
+                    .to({ x: 1.35, y: 1.35, z: 1.35 }, 900)
+                    .easing(TWEEN.Easing.Elastic.Out)
+                    .start();
+
+                new TWEEN.Tween(heartChar.position)
+                    .to({ y: 2.65 }, 1050)
+                    .easing(TWEEN.Easing.Back.Out)
+                    .onComplete(() => {
+                        // 3. Empieza a tocar la trompeta con fanfarria y notas musicales
+                        isPlayingTrumpet = true;
+                        playBirthdayMelody(true);
+
+                        // Después de tocar la melodía, guarda la trompeta y saca el sobre dorado hacia la cámara
+                        setTimeout(() => {
+                            isPlayingTrumpet = false;
+
+                            new TWEEN.Tween(trumpetGroup.scale)
+                                .to({ x: 0.01, y: 0.01, z: 0.01 }, 400)
+                                .start();
+
+                            // Posiciona el sobre frente al corazón y lo acerca a la pantalla
+                            envelopeMesh.position.set(0, 3.6, 0.8);
+                            envelopeMesh.rotation.set(0, 0, 0);
+
+                            new TWEEN.Tween(envelopeMesh.scale)
+                                .to({ x: 2.4, y: 2.4, z: 2.4 }, 900)
+                                .easing(TWEEN.Easing.Back.Out)
+                                .start();
+
+                            new TWEEN.Tween(envelopeMesh.position)
+                                .to({ x: 0, y: 4.8, z: 5.8 }, 1100)
+                                .easing(TWEEN.Easing.Cubic.Out)
+                                .onComplete(() => {
+                                    // 4. Se abre la solapa del sobre en 3D y sale la hoja de nota hacia arriba
+                                    new TWEEN.Tween(envelopeFlap.rotation)
+                                        .to({ x: -Math.PI * 0.85 }, 650)
+                                        .easing(TWEEN.Easing.Cubic.Out)
+                                        .onComplete(() => {
+                                            new TWEEN.Tween(envelopePaper.position)
+                                                .to({ y: 0.42 }, 650)
+                                                .easing(TWEEN.Easing.Back.Out)
+                                                .onComplete(() => {
+                                                    letterReadyToReopen = true;
+                                                    showBirthdayLetter();
+                                                })
+                                                .start();
+                                        })
+                                        .start();
+                                })
+                                .start();
+                        }, 6200);
+                    })
+                    .start();
+            }, 650);
+        }
+
+        let letterHeartInterval = null;
+
+        function spawnLetterHeart() {
+            const container = document.getElementById('letter-inner');
+            if (!container) return;
+            const emojis = ['❤️', '💖', '💕', '✨', '🌸'];
+            const heart = document.createElement('span');
+            heart.className = 'letter-floating-heart text-lg sm:text-xl';
+            heart.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            heart.style.left = (10 + Math.random() * 80) + '%';
+            container.appendChild(heart);
+            setTimeout(() => {
+                if (heart.parentNode) heart.parentNode.removeChild(heart);
+            }, 3600);
+        }
+
+        function showBirthdayLetter() {
+            const modal = document.getElementById('letter-modal');
+            const card = document.getElementById('letter-card');
+            const reopenBtn = document.getElementById('btn-reopen-letter');
+
+            reopenBtn.style.opacity = '0';
+            reopenBtn.classList.add('pointer-events-none');
+
+            modal.classList.remove('pointer-events-none');
+            modal.style.opacity = '1';
+            card.style.transform = 'scale(1) rotate(0deg) translateY(0)';
+
+            if (letterHeartInterval) clearInterval(letterHeartInterval);
+            spawnLetterHeart();
+            letterHeartInterval = setInterval(spawnLetterHeart, 650);
+
+            // Aparición progresiva como si el corazón la estuviera leyendo
+            const lines = ['line-1', 'line-2', 'line-3', 'line-4'];
+            lines.forEach((id, idx) => {
+                setTimeout(() => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('visible');
+                }, 350 + idx * 800);
+            });
+        }
+
+        function onPointerDown(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            for (let i = 0; i < intersects.length; i++) {
+                const obj = intersects[i].object;
+
+                if (obj.name === "balloon" && obj.parent && obj.parent.userData.active) {
+                    const bGroup = obj.parent;
+                    bGroup.userData.active = false;
+                    playBalloonExplosion();
+                    spawnConfetti(bGroup.position, 55, bGroup.userData.color);
+                    scene.remove(bGroup);
+                    return;
+                }
+
+                if (obj.name === "envelope" && letterReadyToReopen) {
+                    showBirthdayLetter();
+                    return;
+                }
+
+                if (obj.name === "giftBox") {
+                    if (letterReadyToReopen) {
+                        showBirthdayLetter();
+                    } else {
+                        openGiftBox();
+                    }
+                    return;
+                }
+
+                if (obj.name && obj.name.startsWith("cubito_")) {
+                    const idx = parseInt(obj.name.split("_")[1]);
+                    const c = cubitos[idx];
+                    if (c && c.userData.jumpOffset === 0) {
+                        c.userData.jumpOffset = 1;
+                        if (synth) synth.triggerAttackRelease("G5", "16n");
+                        new TWEEN.Tween(c.position)
+                            .to({ y: 1.2 }, 250)
+                            .yoyo(true)
+                            .repeat(1)
+                            .onComplete(() => { c.userData.jumpOffset = 0; })
+                            .start();
+                    }
+                    return;
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        let lastNoteTime = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            TWEEN.update();
+            controls.update();
+
+            // Nubes flotando suavemente
+            clouds.forEach(cl => {
+                cl.userData.angle += cl.userData.speed * 0.02;
+                cl.position.x = Math.cos(cl.userData.angle) * cl.userData.dist;
+                cl.position.z = Math.sin(cl.userData.angle) * cl.userData.dist;
+            });
+
+            // Flores meciéndose con la brisa
+            flowers.forEach(f => {
+                f.rotation.z = Math.sin(time * f.userData.speed + f.userData.phase) * 0.08;
+                f.rotation.x = Math.cos(time * f.userData.speed + f.userData.phase) * 0.06;
+            });
+
+            // Animación de los cubitos
+            cubitos.forEach((c, i) => {
+                if (phase === 'carrying') {
+                    c.position.y = Math.abs(Math.sin(time * 10 + i)) * 0.18;
+                    c.rotation.z = Math.sin(time * 10 + i) * 0.08;
+                    c.userData.leftArm.rotation.x = -0.8;
+                    c.userData.rightArm.rotation.x = -0.8;
+                } else if (phase === 'dancing' || phase === 'idle' || phase === 'opened') {
+                    if (c.userData.jumpOffset === 0) {
+                        c.position.y = Math.abs(Math.sin(time * 4.5 + i * 1.1)) * 0.22;
+                    }
+                    c.rotation.z = Math.sin(time * 4.5 + i) * 0.07;
+                    c.userData.bannerGroup.rotation.z = Math.sin(time * 3 + i) * 0.05;
+                }
+            });
+
+            // Animación del Corazón Músico
+            if (phase === 'opened' && heartChar) {
+                if (isPlayingTrumpet) {
+                    // Baile rítmico mientras toca la trompeta
+                    heartChar.rotation.z = Math.sin(time * 8) * 0.14;
+                    heartChar.rotation.y = Math.sin(time * 4) * 0.25;
+                    heartLeftLeg.rotation.x = Math.sin(time * 10) * 0.35;
+                    heartRightLeg.rotation.x = -Math.sin(time * 10) * 0.35;
+                    trumpetGroup.rotation.z = Math.sin(time * 16) * 0.08;
+
+                    // Genera notas musicales saliendo de la campana
+                    if (time - lastNoteTime > 0.32) {
+                        lastNoteTime = time;
+                        const worldPos = new THREE.Vector3();
+                        trumpetGroup.getWorldPosition(worldPos);
+                        worldPos.z += 0.85;
+                        worldPos.y += 0.2;
+                        spawnMusicNote(worldPos);
+                    }
+                } else {
+                    heartChar.rotation.z = Math.sin(time * 3) * 0.06;
+                    heartChar.rotation.y = Math.sin(time * 2) * 0.12;
+                    heartLeftLeg.rotation.x = 0;
+                    heartRightLeg.rotation.x = 0;
+                }
+            }
+
+            // Notas musicales flotantes
+            for (let i = musicNotes.length - 1; i >= 0; i--) {
+                const n = musicNotes[i];
+                n.position.add(n.userData.vel);
+                n.rotation.y += 0.05;
+                n.userData.life -= 0.015;
+                n.scale.setScalar(Math.max(0.01, n.userData.life));
+                if (n.userData.life <= 0) {
+                    scene.remove(n);
+                    musicNotes.splice(i, 1);
+                }
+            }
+
+            // Globos
+            balloons.forEach(b => {
+                if (b.userData.active) {
+                    b.position.y = b.userData.baseY + Math.sin(time * 1.8 + b.userData.phase) * 0.35;
+                    b.rotation.z = Math.sin(time * 1.2 + b.userData.phase) * 0.06;
+                }
+            });
+
+            // Mariposas detalladas volando
+            butterflies.forEach(bf => {
+                const flap = Math.sin(time * 20 + bf.userData.flapOffset) * 0.85;
+                bf.userData.leftWing.rotation.z = flap;
+                bf.userData.rightWing.rotation.z = -flap;
+
+                bf.userData.angle += bf.userData.speed * 0.012;
+                bf.position.x = Math.cos(bf.userData.angle) * bf.userData.radius;
+                bf.position.z = Math.sin(bf.userData.angle) * bf.userData.radius;
+                bf.position.y = bf.userData.yBase + Math.sin(time * 2.5 + bf.userData.flapOffset) * 0.4;
+                bf.rotation.y = -bf.userData.angle;
+            });
+
+            // Confeti
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.position.add(p.userData.vel);
+                p.userData.vel.y -= 0.0045;
+                p.rotation.x += p.userData.rotSpeed.x;
+                p.rotation.y += p.userData.rotSpeed.y;
+                p.rotation.z += p.userData.rotSpeed.z;
+                p.userData.life -= 0.008;
+
+                if (p.position.y <= 0.05 || p.userData.life <= 0) {
+                    scene.remove(p);
+                    confettiParticles.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            initScene();
+            animate();
+
+            document.getElementById('btn-start').addEventListener('click', () => {
+                initAudio();
+                const overlay = document.getElementById('start-overlay');
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    startCinematicSequence();
+                }, 700);
+            });
+
+            document.getElementById('btn-close-letter').addEventListener('click', () => {
+                const modal = document.getElementById('letter-modal');
+                const card = document.getElementById('letter-card');
+                const reopenBtn = document.getElementById('btn-reopen-letter');
+
+                if (letterHeartInterval) {
+                    clearInterval(letterHeartInterval);
+                    letterHeartInterval = null;
+                }
+
+                modal.style.opacity = '0';
+                card.style.transform = 'scale(0.5) rotate(3deg) translateY(4rem)';
+                setTimeout(() => {
+                    modal.classList.add('pointer-events-none');
+                    if (letterReadyToReopen) {
+                        reopenBtn.style.opacity = '1';
+                        reopenBtn.classList.remove('pointer-events-none');
+                    }
+                }, 500);
+            });
+
+            document.getElementById('btn-reopen-letter').addEventListener('click', () => {
+                showBirthdayLetter();
+            });
+        };
+    </script>
+</body>
+</html>

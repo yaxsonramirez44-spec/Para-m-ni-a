@@ -1,0 +1,6 @@
+{
+  "name": "Para Arlet - Felices 17",
+  "description": "Experiencia 3D interactiva de cumpleaños para Arlet con cinemática, música y carta especial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
